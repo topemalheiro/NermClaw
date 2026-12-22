@@ -44,7 +44,8 @@ python3 -m venv .venv
 .venv/bin/nermclaw verify
 
 # Initialize ~/.nermclaw/{config.yaml,policy.yaml,nemoclaw.yaml,docker-compose.yml}
-.venv/bin/nermclaw init --inference-endpoint http://172.20.0.1:8080/v1 --model qwen3:4b
+# Presets: strict (default, inference + bus only), gateway (+Telegram/Discord/Slack), permissive (+GitHub/HF/GET-only search)
+.venv/bin/nermclaw init --preset gateway --inference-endpoint http://172.20.0.1:8080/v1 --model qwen3:4b
 
 # Check environment readiness and validate the NemoClaw YAML
 .venv/bin/nermclaw status
@@ -53,6 +54,12 @@ python3 -m venv .venv
 # Run the policy-enforced event bus locally
 .venv/bin/nermclaw bus serve
 ```
+
+> **Local `llama-server` sizing tip:** Hermes's system prompt alone is ~11k tokens, so start `llama-server` with `--ctx-size 32768` to avoid context overflow.
+
+## Brain-dispatch commands
+
+`nermclaw.bridge.parse_dispatch_command()` recognizes optional leading `/hermes`, `/openclaw`, and `/both` directives (inspired by `AaronWong1999/hermesclaw`) so a single messaging channel can route prompts to either runtime or both without duplicate pollers.
 
 All upstream `claw-hermes` commands (`route`, `memory`, `skill`, `pr-fetch`, `pr-review`, `slop-classify`, `hermes-probe`, `openclaw-probe`) remain available via both `nermclaw` and `claw-hermes`.
 

@@ -2,7 +2,7 @@ apiVersion: nemoclaw.nvidia.com/v1alpha1
 kind: NemoClawConfig
 metadata:
   name: nermclaw
-  uid: 701019bb-4df0-4d03-b2b2-465e7f542736
+  uid: d57ccf92-2ea5-4a7d-8e2a-8445b9c6b92d
 spec:
   gateway:
     management: external
@@ -63,6 +63,8 @@ spec:
                   - allow:
                       method: POST
                       path: /v1/**
+                binaries: &id001
+                - path: /usr/local/bin/hermes
               federation_bus:
                 name: federation_bus
                 endpoints:
@@ -74,6 +76,7 @@ spec:
                   - allow:
                       method: GET
                       path: /**
+                binaries: *id001
       harness:
         kind: nvidia.fabric.hermes
         settings:
@@ -127,6 +130,8 @@ spec:
                   - allow:
                       method: GET
                       path: /**
+                binaries:
+                - path: /usr/local/bin/node
       harness:
         kind: nvidia.fabric.openclaw
         settings:

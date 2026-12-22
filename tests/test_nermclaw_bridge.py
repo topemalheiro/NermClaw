@@ -5,7 +5,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from claw_hermes.config import OpenClawConfig
-from nermclaw.bridge import secure_deliver, verify_federation
+from nermclaw.bridge import parse_dispatch_command, secure_deliver, verify_federation
 from nermclaw.cli import main
 from nermclaw.policy import AuditLogger, SecurityPolicy
 
@@ -74,3 +74,17 @@ def test_cli_policy_generate_check_verify_and_deliver(tmp_path: Path) -> None:
         ["deliver", "unlisted-channel", "-m", "nope", "--dry-run", "--audit", str(audit)],
     )
     assert r_bad.exit_code == 1
+
+
+def test_parse_dispatch_command() -> None:
+    cmd = parse_dispatch_command("/hermes summarize this PR")
+    assert cmd.target == "hermes" and cmd.text == "summarize this PR" and cmd.explicit is True
+
+    cmd2 = parse_dispatch_command("/openclaw notify #dev")
+    assert cmd2.target == "openclaw" and cmd2.text == "notify #dev" and cmd2.explicit is True
+
+    cmd3 = parse_dispatch_command("/both check CI")
+    assert cmd3.target == "both" and cmd3.text == "check CI" and cmd3.explicit is True
+
+    cmd4 = parse_dispatch_command("plain message", default_target="hermes")
+    assert cmd4.target == "hermes" and cmd4.text == "plain message" and cmd4.explicit is False

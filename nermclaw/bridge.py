@@ -32,6 +32,34 @@ log = logging.getLogger(__name__)
 
 DeniedHandler = Callable[[Event, PolicyDecision], Awaitable[None]]
 
+DISPATCH_TARGETS: frozenset[str] = frozenset({"hermes", "openclaw", "both"})
+
+
+@dataclass(frozen=True)
+class DispatchCommand:
+    """Explicit brain-selection command parsed from a chat message.
+
+    Supports ``/hermes``, ``/openclaw``, and ``/both`` (inspired by
+    MIT-licensed AaronWong1999/hermesclaw) so a single channel can route
+    prompts to either runtime or both without duplicate pollers.
+    """
+
+    target: str
+    text: str
+    explicit: bool
+
+
+def parse_dispatch_command(text: str, *, default_target: str = "both") -> DispatchCommand:
+    """Parse an optional leading ``/hermes``, ``/openclaw``, or ``/both`` directive."""
+    stripped = text.strip()
+    if stripped.startswith("/"):
+        parts = stripped.split(None, 1)
+        cmd = parts[0][1:].lower()
+        if cmd in DISPATCH_TARGETS:
+            remainder = parts[1].strip() if len(parts) > 1 else ""
+            return DispatchCommand(target=cmd, text=remainder, explicit=True)
+    return DispatchCommand(target=default_target, text=stripped, explicit=False)
+
 
 class SecureEventBus:
     """Wraps claw-hermes EventBus with NermClaw policy checks and audit logging."""
@@ -267,9 +295,12 @@ def verify_federation(work_dir: Path | None = None) -> VerificationReport:
 
 
 __all__ = [
+    "DISPATCH_TARGETS",
+    "DispatchCommand",
     "SecureEventBus",
     "VerificationCheck",
     "VerificationReport",
+    "parse_dispatch_command",
     "secure_deliver",
     "verify_federation",
 ]

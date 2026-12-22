@@ -25,6 +25,7 @@ from claw_hermes.skill_cli import skill_group
 from nermclaw import __version__
 from nermclaw.bridge import SecureEventBus, secure_deliver, verify_federation
 from nermclaw.config_gen import (
+    POLICY_PRESETS,
     generate_docker_compose,
     generate_nemoclaw_config,
     validate_nemoclaw_config,
@@ -76,8 +77,21 @@ def main(ctx: click.Context, config_path: str | None, policy_path: str | None) -
 @click.option("--force", is_flag=True, help="Overwrite existing config files.")
 @click.option("--inference-endpoint", default="http://172.20.0.1:8080/v1", show_default=True)
 @click.option("--model", default="qwen3:4b", show_default=True)
+@click.option(
+    "--preset",
+    type=click.Choice(POLICY_PRESETS),
+    default="strict",
+    show_default=True,
+    help="OpenClaw outbound egress tier: strict, gateway, or permissive.",
+)
 @click.pass_context
-def init(ctx: click.Context, force: bool, inference_endpoint: str, model: str) -> None:
+def init(
+    ctx: click.Context,
+    force: bool,
+    inference_endpoint: str,
+    model: str,
+    preset: str,
+) -> None:
     """Write default routing, security policy, NemoClaw v1alpha1 YAML, and hardened Docker Compose."""
     targets = [
         DEFAULT_ROUTING_PATH,
@@ -101,6 +115,7 @@ def init(ctx: click.Context, force: bool, inference_endpoint: str, model: str) -
         generate_nemoclaw_config(
             inference_endpoint=inference_endpoint,
             model=model,
+            preset=preset,
             policy=pol,
         ),
         targets[2],
@@ -153,6 +168,13 @@ def policy() -> None:
 @click.option("--compose-output", type=click.Path(dir_okay=False), default=None)
 @click.option("--inference-endpoint", default="http://172.20.0.1:8080/v1", show_default=True)
 @click.option("--model", default="qwen3:4b", show_default=True)
+@click.option(
+    "--preset",
+    type=click.Choice(POLICY_PRESETS),
+    default="strict",
+    show_default=True,
+    help="OpenClaw outbound egress tier: strict, gateway, or permissive.",
+)
 @click.pass_context
 def policy_generate(
     ctx: click.Context,
@@ -160,12 +182,14 @@ def policy_generate(
     compose_output: str | None,
     inference_endpoint: str,
     model: str,
+    preset: str,
 ) -> None:
     """Generate a NemoClawConfig (nemoclaw.nvidia.com/v1alpha1) combining Hermes + OpenClaw."""
     pol: SecurityPolicy = ctx.obj["policy"]
     doc = generate_nemoclaw_config(
         inference_endpoint=inference_endpoint,
         model=model,
+        preset=preset,
         policy=pol,
     )
     out = write_yaml(doc, output)

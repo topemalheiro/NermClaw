@@ -20,6 +20,210 @@ from nermclaw.policy import SecurityPolicy
 
 NEMOCLAW_API_VERSION = "nemoclaw.nvidia.com/v1alpha1"
 NEMOCLAW_KIND = "NemoClawConfig"
+POLICY_PRESETS = ("strict", "gateway", "permissive")
+
+_HERMES_BINARIES = [{"path": "/usr/local/bin/hermes"}]
+_OPENCLAW_BINARIES = [{"path": "/usr/local/bin/node"}]
+
+
+def _preset_channel_policies(preset: str) -> dict[str, dict[str, Any]]:
+    """Build real host- and binary-scoped OpenShell network policies for OpenClaw.
+
+    Adapted from MIT-licensed TheAiSingularity/hermesclaw policy presets, with
+    messaging egress bound strictly to OpenClaw (`/usr/local/bin/node`) so
+    Hermes stays isolated to inference + the federation bus.
+    """
+    if preset == "strict":
+        return {}
+
+    policies: dict[str, dict[str, Any]] = {
+        "telegram": {
+            "name": "telegram",
+            "endpoints": [
+                {
+                    "host": "api.telegram.org",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                    ],
+                }
+            ],
+            "binaries": _OPENCLAW_BINARIES,
+        },
+        "discord": {
+            "name": "discord",
+            "endpoints": [
+                {
+                    "host": "discord.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                        {"allow": {"method": "PUT", "path": "/**"}},
+                        {"allow": {"method": "PATCH", "path": "/**"}},
+                        {"allow": {"method": "DELETE", "path": "/**"}},
+                    ],
+                },
+                {"host": "gateway.discord.gg", "port": 443, "access": "full"},
+                {
+                    "host": "cdn.discordapp.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [{"allow": {"method": "GET", "path": "/**"}}],
+                },
+                {
+                    "host": "media.discordapp.net",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [{"allow": {"method": "GET", "path": "/**"}}],
+                },
+            ],
+            "binaries": _OPENCLAW_BINARIES,
+        },
+        "slack": {
+            "name": "slack",
+            "endpoints": [
+                {
+                    "host": "slack.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                    ],
+                },
+                {
+                    "host": "api.slack.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                    ],
+                },
+                {
+                    "host": "hooks.slack.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                    ],
+                },
+                {"host": "wss-primary.slack.com", "port": 443, "access": "full"},
+                {"host": "wss-backup.slack.com", "port": 443, "access": "full"},
+            ],
+            "binaries": _OPENCLAW_BINARIES,
+        },
+    }
+
+    if preset == "permissive":
+        policies["github"] = {
+            "name": "github",
+            "endpoints": [
+                {
+                    "host": "github.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                    ],
+                },
+                {
+                    "host": "api.github.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                        {"allow": {"method": "PUT", "path": "/**"}},
+                        {"allow": {"method": "PATCH", "path": "/**"}},
+                        {"allow": {"method": "DELETE", "path": "/**"}},
+                    ],
+                },
+                {
+                    "host": "raw.githubusercontent.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [{"allow": {"method": "GET", "path": "/**"}}],
+                },
+            ],
+            "binaries": _OPENCLAW_BINARIES,
+        }
+        policies["huggingface"] = {
+            "name": "huggingface",
+            "endpoints": [
+                {
+                    "host": "huggingface.co",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [
+                        {"allow": {"method": "GET", "path": "/**"}},
+                        {"allow": {"method": "POST", "path": "/**"}},
+                    ],
+                },
+                {
+                    "host": "cdn-lfs.huggingface.co",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [{"allow": {"method": "GET", "path": "/**"}}],
+                },
+            ],
+            "binaries": _OPENCLAW_BINARIES,
+        }
+        # GET-only web search prevents using search queries as a POST exfiltration sink.
+        policies["web_search"] = {
+            "name": "web_search",
+            "endpoints": [
+                {
+                    "host": "html.duckduckgo.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [{"allow": {"method": "GET", "path": "/**"}}],
+                },
+                {
+                    "host": "api.duckduckgo.com",
+                    "port": 443,
+                    "protocol": "rest",
+                    "enforcement": "enforce",
+                    "tls": "terminate",
+                    "rules": [{"allow": {"method": "GET", "path": "/**"}}],
+                },
+            ],
+            "binaries": _OPENCLAW_BINARIES,
+        }
+
+    return policies
 
 
 def _host_port(url: str, default_port: int) -> tuple[str, int]:
@@ -66,9 +270,18 @@ def generate_nemoclaw_config(
     openclaw_image: str = "nc-fabric-openclaw:local",
     bus_host: str = "172.20.0.1",
     bus_port: int = 18790,
+    preset: str = "strict",
     policy: SecurityPolicy | None = None,
 ) -> dict[str, Any]:
-    """Generate a NemoClaw v1alpha1 dual-sandbox config combining Hermes + OpenClaw."""
+    """Generate a NemoClaw v1alpha1 dual-sandbox config combining Hermes + OpenClaw.
+
+    ``preset`` selects OpenClaw's outbound egress tier:
+      - ``strict`` (default): inference + federation bus only (zero external egress)
+      - ``gateway``: adds Telegram, Discord, and Slack (bound to OpenClaw's binary)
+      - ``permissive``: adds GitHub, HuggingFace, and GET-only DuckDuckGo search
+    """
+    if preset not in POLICY_PRESETS:
+        raise ValueError(f"Unknown preset {preset!r}; expected one of {', '.join(POLICY_PRESETS)}")
     pol = policy or SecurityPolicy()
     inf_host, inf_port = _host_port(inference_endpoint, 8080)
 
@@ -84,6 +297,7 @@ def generate_nemoclaw_config(
                     "rules": [{"allow": {"method": "POST", "path": "/v1/**"}}],
                 }
             ],
+            "binaries": _HERMES_BINARIES,
         },
         "federation_bus": {
             "name": "federation_bus",
@@ -96,6 +310,7 @@ def generate_nemoclaw_config(
                     "rules": [{"allow": {"method": "GET", "path": "/**"}}],
                 }
             ],
+            "binaries": _HERMES_BINARIES,
         },
     }
 
@@ -111,8 +326,10 @@ def generate_nemoclaw_config(
                     "rules": [{"allow": {"method": "GET", "path": "/**"}}],
                 }
             ],
+            "binaries": _OPENCLAW_BINARIES,
         }
     }
+    openclaw_net.update(_preset_channel_policies(preset))
     extra_hosts = [h for h in pol.allowed_egress_hosts if h not in {"127.0.0.1", "localhost", bus_host}]
     if extra_hosts:
         openclaw_net["channel_apis"] = {
@@ -127,6 +344,7 @@ def generate_nemoclaw_config(
                 }
                 for host in extra_hosts
             ],
+            "binaries": _OPENCLAW_BINARIES,
         }
 
     return {
@@ -275,6 +493,10 @@ def validate_nemoclaw_config(doc: dict[str, Any]) -> list[str]:
                     errors.append(
                         f"sandboxes.{sname}.network_policies.{pname} must not allow wildcard egress host ({host!r})"
                     )
+                if (ep or {}).get("access") == "full":
+                    # WebSocket gateway hosts (e.g. gateway.discord.gg, wss-*.slack.com)
+                    # use access: full without REST method rules.
+                    continue
                 if (ep or {}).get("enforcement") != "enforce":
                     errors.append(
                         f"sandboxes.{sname}.network_policies.{pname} endpoint '{host}' must set enforcement: enforce"
@@ -357,6 +579,7 @@ def write_yaml(doc: dict[str, Any], path: Path | str) -> Path:
 __all__ = [
     "NEMOCLAW_API_VERSION",
     "NEMOCLAW_KIND",
+    "POLICY_PRESETS",
     "generate_docker_compose",
     "generate_nemoclaw_config",
     "validate_nemoclaw_config",

@@ -60,3 +60,27 @@ def test_docker_compose_fallback_is_hardened() -> None:
     # Hermes sits only on the internal federation network (no direct internet egress).
     assert dc["services"]["hermes"]["networks"] == ["nermclaw_internal"]
     assert "openclaw_egress" in dc["services"]["openclaw"]["networks"]
+
+
+def test_policy_presets_scope_endpoints_and_binaries() -> None:
+    strict = generate_nemoclaw_config(preset="strict")
+    assert validate_nemoclaw_config(strict) == []
+    strict_oc = strict["spec"]["sandboxes"]["openclaw"]["network"]["policy"]["explicit"]["network_policies"]
+    assert set(strict_oc) == {"federation_bus"}
+
+    gw = generate_nemoclaw_config(preset="gateway")
+    assert validate_nemoclaw_config(gw) == []
+    gw_oc = gw["spec"]["sandboxes"]["openclaw"]["network"]["policy"]["explicit"]["network_policies"]
+    gw_h = gw["spec"]["sandboxes"]["hermes"]["network"]["policy"]["explicit"]["network_policies"]
+    assert {"federation_bus", "telegram", "discord", "slack"}.issubset(gw_oc)
+    assert "telegram" not in gw_h
+    assert gw_oc["telegram"]["binaries"] == [{"path": "/usr/local/bin/node"}]
+    assert gw_h["inference"]["binaries"] == [{"path": "/usr/local/bin/hermes"}]
+
+    perm = generate_nemoclaw_config(preset="permissive")
+    assert validate_nemoclaw_config(perm) == []
+    perm_oc = perm["spec"]["sandboxes"]["openclaw"]["network"]["policy"]["explicit"]["network_policies"]
+    assert {"github", "huggingface", "web_search"}.issubset(perm_oc)
+    # DuckDuckGo search must remain GET-only (no POST exfiltration sink).
+    for ep in perm_oc["web_search"]["endpoints"]:
+        assert ep["rules"] == [{"allow": {"method": "GET", "path": "/**"}}]
