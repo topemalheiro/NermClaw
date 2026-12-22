@@ -1,0 +1,53 @@
+allowed_kinds:
+- github.ci.failed
+- github.ci.passed
+- github.issue.opened
+- github.pr.closed
+- github.pr.merged
+- github.pr.opened
+- message.inbound
+- message.outbound
+- system.heartbeat
+allowed_channels:
+- cli
+- discord
+- email
+- imessage
+- matrix
+- signal
+- slack
+- telegram
+- whatsapp
+allowed_origins: null
+allowed_egress_hosts:
+- 127.0.0.1
+- localhost
+max_payload_bytes: 65536
+block_secrets: true
+hermes_only_memory: true
+sandbox:
+  run_as_user: '10001'
+  run_as_group: '10001'
+  landlock_compatibility: best_effort
+  read_only_paths:
+  - /usr
+  - /bin
+  - /sbin
+  - /lib
+  - /lib64
+  - /etc
+  - /app
+  - /opt
+  - /proc
+  hermes_rw_paths:
+  - /sandbox
+  - /tmp
+  - /dev/null
+  - /dev/urandom
+  - /state/hermes
+  openclaw_rw_paths:
+  - /sandbox
+  - /tmp
+  - /dev/null
+  - /dev/urandom
+  - /state/openclaw

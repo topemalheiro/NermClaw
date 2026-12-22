@@ -1,0 +1,65 @@
+services:
+  nermclaw-bus:
+    image: nermclaw-core:local
+    command:
+    - nermclaw
+    - bus
+    - serve
+    - --host
+    - 0.0.0.0
+    - --port
+    - '18790'
+    user: 10001:10001
+    read_only: true
+    cap_drop: &id001
+    - ALL
+    security_opt: &id002
+    - no-new-privileges:true
+    tmpfs: &id003
+    - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+    - nermclaw_memory:/state/memory
+    - ./policy.yaml:/etc/nermclaw/policy.yaml:ro
+    networks:
+    - nermclaw_internal
+    ports:
+    - 127.0.0.1:18790:18790
+  hermes:
+    image: nc-fabric-hermes:local
+    user: 10001:10001
+    read_only: true
+    cap_drop: *id001
+    security_opt: *id002
+    tmpfs: *id003
+    volumes:
+    - hermes_state:/state/hermes
+    networks:
+    - nermclaw_internal
+    environment:
+      NERMCLAW_BUS_URL: ws://nermclaw-bus:18790
+    depends_on:
+    - nermclaw-bus
+  openclaw:
+    image: nc-fabric-openclaw:local
+    user: 10001:10001
+    read_only: true
+    cap_drop: *id001
+    security_opt: *id002
+    tmpfs: *id003
+    volumes:
+    - openclaw_state:/state/openclaw
+    networks:
+    - nermclaw_internal
+    - openclaw_egress
+    environment:
+      NERMCLAW_BUS_URL: ws://nermclaw-bus:18790
+    depends_on:
+    - nermclaw-bus
+networks:
+  nermclaw_internal:
+    internal: true
+  openclaw_egress: {}
+volumes:
+  nermclaw_memory: {}
+  hermes_state: {}
+  openclaw_state: {}

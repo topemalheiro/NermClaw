@@ -1,0 +1,138 @@
+apiVersion: nemoclaw.nvidia.com/v1alpha1
+kind: NemoClawConfig
+metadata:
+  name: nermclaw
+  uid: 701019bb-4df0-4d03-b2b2-465e7f542736
+spec:
+  gateway:
+    management: external
+    target:
+      docker: {}
+    endpoint: http://127.0.0.1:17681
+  inferenceProviders:
+    local:
+      provider: openai
+      endpoint: http://172.20.0.1:8080/v1
+  inferences:
+    primary:
+      routes:
+      - name: primary
+        providerRef: local
+        overrides:
+          model: qwen3:4b
+  sandboxes:
+    hermes:
+      image:
+        ref: nc-fabric-hermes:local
+      network:
+        policy:
+          explicit:
+            version: 1
+            filesystem_policy:
+              include_workdir: false
+              read_only:
+              - /usr
+              - /bin
+              - /sbin
+              - /lib
+              - /lib64
+              - /etc
+              - /app
+              - /opt
+              - /proc
+              read_write:
+              - /sandbox
+              - /tmp
+              - /dev/null
+              - /dev/urandom
+              - /state/hermes
+            landlock:
+              compatibility: best_effort
+            process:
+              run_as_user: '10001'
+              run_as_group: '10001'
+            network_policies:
+              inference:
+                name: inference
+                endpoints:
+                - host: 172.20.0.1
+                  port: 8080
+                  protocol: rest
+                  enforcement: enforce
+                  rules:
+                  - allow:
+                      method: POST
+                      path: /v1/**
+              federation_bus:
+                name: federation_bus
+                endpoints:
+                - host: 172.20.0.1
+                  port: 18790
+                  protocol: rest
+                  enforcement: enforce
+                  rules:
+                  - allow:
+                      method: GET
+                      path: /**
+      harness:
+        kind: nvidia.fabric.hermes
+        settings:
+          interfaces:
+            api:
+              port: 8642
+            dashboard:
+              port: 9119
+      agent:
+        name: hermes-brain
+        inferenceRef: primary
+    openclaw:
+      image:
+        ref: nc-fabric-openclaw:local
+      network:
+        policy:
+          explicit:
+            version: 1
+            filesystem_policy:
+              include_workdir: false
+              read_only:
+              - /usr
+              - /bin
+              - /sbin
+              - /lib
+              - /lib64
+              - /etc
+              - /app
+              - /opt
+              - /proc
+              read_write:
+              - /sandbox
+              - /tmp
+              - /dev/null
+              - /dev/urandom
+              - /state/openclaw
+            landlock:
+              compatibility: best_effort
+            process:
+              run_as_user: '10001'
+              run_as_group: '10001'
+            network_policies:
+              federation_bus:
+                name: federation_bus
+                endpoints:
+                - host: 172.20.0.1
+                  port: 18790
+                  protocol: rest
+                  enforcement: enforce
+                  rules:
+                  - allow:
+                      method: GET
+                      path: /**
+      harness:
+        kind: nvidia.fabric.openclaw
+        settings:
+          interfaces:
+            dashboard:
+              port: 43000
+      agent:
+        name: openclaw-channels
+        inferenceRef: primary

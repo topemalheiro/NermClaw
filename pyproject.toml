@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "claw-hermes"
-version = "0.2.0a1"
-description = "Marries OpenClaw and Hermes Agent for GitHub workflow orchestration with multi-channel delivery."
+name = "nermclaw"
+version = "0.1.0"
+description = "Combines Hermes Agent (learning loop + canonical memory) and OpenClaw (~24 channels) inside NVIDIA NemoClaw / OpenShell security boundaries."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Albert Kamalov", email = "bertbertov@gmail.com" }]
@@ -38,6 +38,7 @@ dev = [
 hermes = ["hermes-agent"]
 
 [project.scripts]
+nermclaw = "nermclaw.cli:main"
 claw-hermes = "claw_hermes.cli:main"
 
 [project.urls]
@@ -47,7 +48,7 @@ Hermes = "https://github.com/NousResearch/hermes-agent"
 OpenClaw = "https://github.com/openclaw/openclaw"
 
 [tool.setuptools.packages.find]
-include = ["claw_hermes*"]
+include = ["nermclaw*", "claw_hermes*"]
 
 [tool.ruff]
 line-length = 100
